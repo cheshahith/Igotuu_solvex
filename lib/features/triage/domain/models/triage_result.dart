@@ -149,7 +149,7 @@ enum UrgencyLevel {
   }
 }
 
-/// Structured AI triage result emitted by the Gemini model.
+/// Structured AI triage result with accurate diagnosis, step-by-step solution, and estimated cost in INR.
 class TriageResult {
   final TradeType trade;
   final ConfidenceLevel confidence;
@@ -160,6 +160,11 @@ class TriageResult {
   final UrgencyLevel urgency;
   final String? safetyTip;
   final String? followUpQuestion;
+  final String diagnosis;
+  final String solution;
+  final List<String> solutionSteps;
+  final String estimatedCostInr;
+  final String? rootCause;
 
   const TriageResult({
     required this.trade,
@@ -171,9 +176,31 @@ class TriageResult {
     required this.urgency,
     this.safetyTip,
     this.followUpQuestion,
+    this.diagnosis = '',
+    this.solution = '',
+    this.solutionSteps = const [],
+    this.estimatedCostInr = '₹200 - ₹500',
+    this.rootCause,
   });
 
   factory TriageResult.fromJson(Map<String, dynamic> json) {
+    // Parse solution steps if provided as a list or string
+    List<String> steps = [];
+    if (json['solution_steps'] is List) {
+      steps = (json['solution_steps'] as List).map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
+    } else if (json['solution_steps'] is String) {
+      steps = (json['solution_steps'] as String).split('\n').map((e) => e.trim()).where((s) => s.isNotEmpty).toList();
+    }
+
+    final solutionText = (json['solution'] as String?)?.trim() ??
+        (json['remedy'] as String?)?.trim() ??
+        '';
+
+    final diagnosisText = (json['diagnosis'] as String?)?.trim() ??
+        (json['summary_en'] as String?)?.trim() ??
+        (json['summary'] as String?)?.trim() ??
+        '';
+
     return TriageResult(
       trade: TradeType.fromString(json['trade'] as String?),
       confidence: ConfidenceLevel.fromString(json['confidence'] as String?),
@@ -184,6 +211,11 @@ class TriageResult {
       urgency: UrgencyLevel.fromString(json['urgency'] as String?),
       safetyTip: (json['safety_tip'] as String?)?.trim(),
       followUpQuestion: (json['follow_up_question'] as String?)?.trim(),
+      diagnosis: diagnosisText,
+      solution: solutionText,
+      solutionSteps: steps,
+      estimatedCostInr: (json['estimated_cost_inr'] as String?)?.trim() ?? '₹250 - ₹500',
+      rootCause: (json['root_cause'] as String?)?.trim(),
     );
   }
 
@@ -198,6 +230,11 @@ class TriageResult {
       'urgency': urgency.name,
       'safety_tip': safetyTip,
       'follow_up_question': followUpQuestion,
+      'diagnosis': diagnosis,
+      'solution': solution,
+      'solution_steps': solutionSteps,
+      'estimated_cost_inr': estimatedCostInr,
+      'root_cause': rootCause,
     };
   }
 

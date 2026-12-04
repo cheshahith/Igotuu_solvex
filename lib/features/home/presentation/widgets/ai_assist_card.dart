@@ -41,7 +41,7 @@ class _AiAssistCardState extends State<AiAssistCard>
   Timer? _maxRecordingTimer;
 
   // State flags
-  String _selectedLanguageCode = 'en_US';
+  String _selectedLanguageCode = 'en_IN';
   bool _isSpeechInitialized = false;
   bool _isListening = false;
   bool _isRecording = false;
@@ -589,7 +589,7 @@ class _AiAssistCardState extends State<AiAssistCard>
                 ),
                 decoration: InputDecoration(
                   border: InputBorder.none,
-                  hintText: 'Tell us what\'s wrong...',
+                  hintText: 'Describe your issue (e.g. tap leaking, fan making noise, MCB tripping)...',
                   hintStyle: AppTypography.bodyMedium(
                     fontSize: 14,
                     color: AppColors.textLight,

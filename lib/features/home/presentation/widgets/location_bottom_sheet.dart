@@ -312,7 +312,7 @@ class _LocationBottomSheetState extends State<LocationBottomSheet> {
                     size: 20,
                   ),
                   border: InputBorder.none,
-                  hintText: 'Enter street, apartment, city...',
+                  hintText: 'e.g. 142, DB Road, RS Puram, Coimbatore...',
                   hintStyle: AppTypography.bodyMedium(
                     fontSize: 14,
                     color: AppColors.textLight,
@@ -321,7 +321,22 @@ class _LocationBottomSheetState extends State<LocationBottomSheet> {
               ),
             ),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
+
+            // Coimbatore popular areas quick chips
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _buildCoimbatoreChip('RS Puram, Coimbatore'),
+                _buildCoimbatoreChip('Gandhipuram, Coimbatore'),
+                _buildCoimbatoreChip('Saibaba Colony, Coimbatore'),
+                _buildCoimbatoreChip('Peelamedu, Coimbatore'),
+                _buildCoimbatoreChip('Race Course, Coimbatore'),
+              ],
+            ),
+
+            const SizedBox(height: 18),
 
             // Save button
             SizedBox(
@@ -345,6 +360,47 @@ class _LocationBottomSheetState extends State<LocationBottomSheet> {
                     color: Colors.white,
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCoimbatoreChip(String address) {
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _addressController.text = address;
+        });
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.sage.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.sageDark.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.near_me_rounded,
+              size: 12,
+              color: AppColors.sageDark,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              address.split(',').first,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.sageDark,
               ),
             ),
           ],

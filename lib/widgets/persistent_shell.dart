@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
+import '../features/auth/data/auth_service.dart';
+import '../features/auth/presentation/login_screen.dart';
 import '../features/bookings/presentation/bookings_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/worker_admin/presentation/worker_admin_screen.dart';
 import 'frosted_glass.dart';
 
 /// Controller / Scope allowing child widgets to switch tabs in [PersistentShell].
@@ -62,12 +65,133 @@ class _PersistentShellState extends State<PersistentShell> {
 
   void _onTabTapped(int index) {
     if (index == 2) {
-      // Profile tab still does nothing when tapped per prompt
+      _showProfileSheet();
       return;
     }
     setState(() {
       _currentIndex = index;
     });
+  }
+
+  void _showProfileSheet() {
+    final user = AuthService.instance.currentUser;
+    final userName = user?.name ?? 'Priya Raman';
+    final userEmail = user?.email ?? 'priya.user@gmail.com';
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return FrostedGlass(
+          borderRadius: 28,
+          blurSigma: 24,
+          padding: const EdgeInsets.all(24),
+          fillColor: Colors.white.withValues(alpha: 0.95),
+          borderColor: Colors.white,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.textDark.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.sage.withValues(alpha: 0.2),
+                child: Text(
+                  userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.sageDark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                userName,
+                style: AppTypography.headingSmall(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                userEmail,
+                style: AppTypography.bodySmall(
+                  fontSize: 12.5,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 18),
+              // Button 1: Switch to Worker Admin Mode
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => const WorkerAdminScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.handyman_rounded, size: 20),
+                  label: const Text(
+                    'Switch to Worker / Admin Mode',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.sageDark,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Button 2: Sign Out
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.of(context).pop();
+                    await AuthService.instance.logout();
+                    if (context.mounted) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        (route) => false,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Sign Out'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.recordingRed,
+                    side: BorderSide(
+                      color: AppColors.recordingRed.withValues(alpha: 0.4),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override

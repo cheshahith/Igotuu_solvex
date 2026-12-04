@@ -74,6 +74,26 @@ class FirebaseAiTriageService implements AiTriageService {
             description:
                 'One concise sentence summarizing the problem in English.',
           ),
+          'diagnosis': Schema.string(
+            description:
+                'Accurate, precise technical diagnosis of what the fault is.',
+          ),
+          'solution': Schema.string(
+            description:
+                'Actionable, proper step-by-step solution and remedy explaining how this issue is solved.',
+          ),
+          'solution_steps': Schema.array(
+            items: Schema.string(),
+            description: '2 to 4 clear sequential steps to resolve the issue.',
+          ),
+          'root_cause': Schema.string(
+            nullable: true,
+            description: 'Underlying component or environmental cause.',
+          ),
+          'estimated_cost_inr': Schema.string(
+            description:
+                'Realistic service fee estimate in Indian Rupees for Coimbatore (e.g. ₹250 - ₹450).',
+          ),
           'transcript': Schema.string(
             description:
                 'Transcription of voice input in original language, or repeat of input text.',
@@ -89,7 +109,7 @@ class FirebaseAiTriageService implements AiTriageService {
           'safety_tip': Schema.string(
             nullable: true,
             description:
-                'Generic safety tip only if hazardous; otherwise null. Do NOT give repair steps.',
+                'Immediate safety precaution to protect the user or appliance.',
           ),
           'follow_up_question': Schema.string(
             nullable: true,
@@ -97,28 +117,20 @@ class FirebaseAiTriageService implements AiTriageService {
                 'One short question to clarify if trade is unknown or confidence is low; otherwise null.',
           ),
         },
-        optionalProperties: ['safety_tip', 'follow_up_question'],
+        optionalProperties: ['safety_tip', 'follow_up_question', 'root_cause'],
       );
 
       final model = googleAI.generativeModel(
         model: modelName,
         systemInstruction: Content.system(
-          'You are an expert home-service triage AI for the "igotuu" app in India.\n'
-          'Your job is to route user requests (text, voice audio, or photo) to exactly ONE trade from this fixed list:\n'
-          '- plumber\n'
-          '- electrician\n'
-          '- carpenter\n'
-          '- ac_repair\n'
-          '- mechanic\n'
-          '- unknown\n\n'
-          'CRITICAL RULES:\n'
-          '1. The input may be in any language (Tamil, Hindi, English, Tanglish, Hinglish).\n'
-          '2. Transcribe voice in its original language in "transcript". Provide an English summary in "summary_en".\n'
-          '3. Provide "summary" as one clear sentence in the user\'s language.\n'
-          '4. NEVER invent a trade outside the 6 allowed values.\n'
-          '5. If the problem is unclear or ambiguous, return trade "unknown", confidence "low", and exactly ONE short "follow_up_question".\n'
-          '6. Give NO repair instructions. Only generic safety tips (e.g., "switch off the main power", "turn off the main water valve").\n'
-          '7. Categorize urgency as low, medium, high, or emergency.',
+          'You are an expert home-service and repair triage AI for "igotuu" serving Coimbatore, Tamil Nadu, India.\n'
+          'Your job is to provide:\n'
+          '1. A PROPER, ACCURATE DIAGNOSIS ("diagnosis"): Clearly explain what is broken or malfunctioning without hallucinations.\n'
+          '2. A PROPER, ACTIONABLE SOLUTION ("solution" and "solution_steps"): Detail the practical remedy, what can be done immediately, and what the technician will fix.\n'
+          '3. ROUTING: Exactly ONE trade from: [plumber, electrician, carpenter, ac_repair, mechanic, unknown].\n'
+          '4. COST: Realistic estimate in Indian Rupees for the Indian Coimbatore market in "estimated_cost_inr" (e.g. "₹250 - ₹400").\n'
+          '5. MULTILINGUAL: Understand inputs in Tamil, English, Tanglish, and Hindi.\n'
+          '6. Never hallucinate or give vague evasive answers. Be direct, authoritative, and helpful.',
         ),
         generationConfig: GenerationConfig(
           responseMimeType: 'application/json',

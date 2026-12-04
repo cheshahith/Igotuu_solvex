@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../../auth/data/auth_service.dart';
 import '../../../bookings/data/bookings_repository.dart';
 import '../../../bookings/domain/models/booking_model.dart';
+import '../../../worker_admin/data/job_dispatch_service.dart';
+import '../../../worker_admin/domain/models/job_request_model.dart';
 import '../../domain/models/worker_model.dart';
 import '../../domain/repositories/worker_repository.dart';
 import '../../domain/services/live_location_service.dart';
@@ -74,6 +77,7 @@ class NearbyController extends ChangeNotifier {
   bool _isDisposed = false;
   Timer? _requestTimer;
   StreamSubscription<LatLng>? _locationSubscription;
+  StreamSubscription<JobRequestModel>? _jobSubscription;
 
   bool get isSimulationPaused => liveLocationService.isPaused;
 
@@ -127,21 +131,40 @@ class NearbyController extends ChangeNotifier {
     _busyNotice = null;
     notifyListeners();
 
-    // Simulate worker decision: after 3.8 seconds, 80% accept, 20% decline
-    _requestTimer?.cancel();
-    _requestTimer = Timer(const Duration(milliseconds: 3800), () {
+    final customer = AuthService.instance.currentUser;
+    final customerName = customer?.name ?? 'Priya Raman';
+
+    // 1. Dispatch live request to JobDispatchService (shows in Worker Admin page with Slide to Accept!)
+    JobDispatchService.instance.dispatchRequestFromUser(
+      customerName: customerName,
+      trade: trade,
+      issueDescription: 'Direct request for $trade services via Nearby Workers',
+      customerAddress: 'Coimbatore Central',
+      distanceKm: _selectedWorker!.distanceKm,
+      visitFee: _selectedWorker!.visitFee,
+      hourlyRate: _selectedWorker!.hourlyRate,
+    );
+
+    // 2. Listen for worker's manual "Slide to Accept" in Worker Admin
+    _jobSubscription?.cancel();
+    _jobSubscription = JobDispatchService.instance.jobStatusEvents.listen((job) {
       if (_isDisposed) return;
-
-      // 1 in 5 chance (20%) worker is busy
-      final isDeclined = math.Random().nextInt(5) == 0;
-
-      if (isDeclined) {
+      if (job.status == JobRequestStatus.inProgress || job.status == JobRequestStatus.accepted) {
+        _requestTimer?.cancel();
+        _onWorkerAccepted();
+      } else if (job.status == JobRequestStatus.declined) {
+        _requestTimer?.cancel();
         _state = NearbyScreenState.browsing;
         _busyNotice = '${_selectedWorker!.name} is busy with another job. Please pick another expert.';
         notifyListeners();
-      } else {
-        _onWorkerAccepted();
       }
+    });
+
+    // 3. Fallback simulation timer: if worker hasn't manually responded in 6 seconds, auto-accept
+    _requestTimer?.cancel();
+    _requestTimer = Timer(const Duration(milliseconds: 6000), () {
+      if (_isDisposed || _state != NearbyScreenState.requesting) return;
+      _onWorkerAccepted();
     });
   }
 
@@ -228,7 +251,9 @@ class NearbyController extends ChangeNotifier {
   /// Cancel request at any stage
   void cancelRequest() {
     _requestTimer?.cancel();
+    _jobSubscription?.cancel();
     _locationSubscription?.cancel();
+    JobDispatchService.instance.cancelIncomingRequest();
     liveLocationService.stop();
     _routePoints = [];
     _state = NearbyScreenState.browsing;
@@ -263,6 +288,7 @@ class NearbyController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _requestTimer?.cancel();
+    _jobSubscription?.cancel();
     _locationSubscription?.cancel();
     liveLocationService.stop();
     super.dispose();

@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/data/auth_service.dart';
 import 'features/splash/presentation/splash_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AuthService.instance.init();
 
   // Set system bar styles for polished edge-to-edge feel
   SystemChrome.setSystemUIOverlayStyle(

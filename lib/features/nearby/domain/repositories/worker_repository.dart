@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../../auth/data/auth_service.dart';
+import '../../../worker_admin/data/job_dispatch_service.dart';
 import '../models/worker_model.dart';
 
 /// Abstract contract for fetching workers.
@@ -103,6 +105,32 @@ class MockWorkerRepository implements WorkerRepository {
           avatarColor: p['color'] as Color,
           isVerified: true,
           phone: '+91 984${20 + i} 554${30 + i}',
+        ),
+      );
+    }
+
+    // If an active worker is configured or online in this trade, feature them prominently at the top!
+    final activeTrade = JobDispatchService.instance.workerTrade;
+    final authUser = AuthService.instance.currentUser;
+    final workerName = (authUser != null && authUser.isWorker) ? authUser.name : 'Murugan S.';
+
+    if (activeTrade.toLowerCase() == cleanTrade.toLowerCase()) {
+      workers.insert(
+        0,
+        WorkerModel(
+          id: 'worker-live-primary',
+          name: '$workerName (Live Worker)',
+          trade: cleanTrade,
+          rating: 4.95,
+          reviewCount: 156,
+          visitFee: 99,
+          hourlyRate: 349,
+          distanceKm: 0.6,
+          etaMinutes: 4,
+          location: LatLng(userLocation.latitude + 0.0035, userLocation.longitude + 0.0028),
+          avatarColor: const Color(0xFFD6E2E9),
+          isVerified: true,
+          phone: authUser?.phone ?? '+91 98421 88990',
         ),
       );
     }

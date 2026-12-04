@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../widgets/persistent_shell.dart';
+import '../../auth/data/auth_service.dart';
+import '../../auth/presentation/login_screen.dart';
+import '../../worker_admin/presentation/worker_admin_screen.dart';
 import 'widgets/liquid_wave_clipper.dart';
 
 /// Splash intro screen for igotuu
@@ -69,12 +72,23 @@ class _SplashScreenState extends State<SplashScreen>
     _masterController.forward();
   }
 
+  Widget _getTargetScreen() {
+    final user = AuthService.instance.currentUser;
+    if (user != null) {
+      if (user.isWorker) {
+        return const WorkerAdminScreen();
+      }
+      return const PersistentShell();
+    }
+    return const LoginScreen();
+  }
+
   void _navigateToHome() {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: Duration.zero,
         pageBuilder: (context, animation, secondaryAnimation) {
-          return const PersistentShell();
+          return _getTargetScreen();
         },
       ),
     );
@@ -107,9 +121,9 @@ class _SplashScreenState extends State<SplashScreen>
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          // 1. Base Layer: The Home Screen (unveiled seamlessly as the intro slide goes up like liquid)
-          const Positioned.fill(
-            child: PersistentShell(),
+          // 1. Base Layer: The target screen (LoginScreen unveiled as the intro slide goes up like liquid)
+          Positioned.fill(
+            child: _getTargetScreen(),
           ),
 
           // 2. Top Layer: Intro Slide with liquid slide-up clipper
